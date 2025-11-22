@@ -1,0 +1,75 @@
+-- Fly Toggle mit E
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local plr = Players.LocalPlayer
+
+local flying = false
+local bv, bg
+local flySpeed = 60
+
+local function startFly()
+	if flying then return end
+	flying = true
+
+	local char = plr.Character or plr.CharacterAdded:Wait()
+	local hrp = char:WaitForChild("HumanoidRootPart")
+
+	-- BodyVelocity für Bewegung
+	bv = Instance.new("BodyVelocity")
+	bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+	bv.Velocity = Vector3.zero
+	bv.Parent = hrp
+
+	-- BodyGyro für Ausrichtung
+	bg = Instance.new("BodyGyro")
+	bg.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+	bg.CFrame = hrp.CFrame
+	bg.Parent = hrp
+end
+
+local function stopFly()
+	flying = false
+	if bv then bv:Destroy() bv = nil end
+	if bg then bg:Destroy() bg = nil end
+end
+
+-- E drücken = Fly toggeln
+UIS.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.E then
+		if flying then
+			stopFly()
+		else
+			startFly()
+		end
+	end
+end)
+
+-- Fly Bewegung pro Frame
+RunService.RenderStepped:Connect(function()
+	if not flying then return end
+
+	local char = plr.Character
+	if not char then return end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	local cam = workspace.CurrentCamera
+	local moveDir = Vector3.zero
+
+	if UIS:IsKeyDown(Enum.KeyCode.W) then moveDir += cam.CFrame.LookVector end
+	if UIS:IsKeyDown(Enum.KeyCode.S) then moveDir -= cam.CFrame.LookVector end
+	if UIS:IsKeyDown(Enum.KeyCode.A) then moveDir -= cam.CFrame.RightVector end
+	if UIS:IsKeyDown(Enum.KeyCode.D) then moveDir += cam.CFrame.RightVector end
+	if UIS:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0,1,0) end
+	if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0,1,0) end
+
+	if moveDir.Magnitude > 0 then
+		moveDir = moveDir.Unit * flySpeed
+	end
+
+	bv.Velocity = moveDir
+	bg.CFrame = cam.CFrame
+end)
